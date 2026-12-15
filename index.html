@@ -1,0 +1,1762 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>動漫換裝與武器小恐龍大冒險</title>
+  <style>
+    /* 100% 純原生 CSS，不依賴外部網路，確保 Acode 與 GitHub Pages 完美顯示 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    /* 頂部標題與狀態列 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 6px 10px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-badge {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .game-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .score-box {
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hi-score {
+      color: #94a3b8;
+    }
+
+    .curr-score {
+      color: #38bdf8;
+    }
+
+    .btn-pill {
+      border: 1px solid #475569;
+      background-color: #334155;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .btn-pill:active {
+      transform: scale(0.95);
+    }
+
+    .btn-god-active {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fde047;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+
+    .btn-pause-active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    /* 中間遊戲主舞台區 */
+    .stage-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 150px;
+      width: 100%;
+      background-color: #ffffff;
+      border-radius: 14px;
+      border: 2px solid #334155;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* 遊戲開始 / 結束 / 暫停遮罩 */
+    .overlay-layer {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.62);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .overlay-card {
+      background-color: #1e293b;
+      border: 2px solid #475569;
+      border-radius: 14px;
+      padding: 14px 20px;
+      max-width: 340px;
+      width: 92%;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .overlay-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+
+    .overlay-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 20px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* 舞台底部操作控制列（低頭 / 跳躍 / 開火） */
+    .touch-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1.2fr;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.08s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-duck {
+      background-color: #334155;
+    }
+
+    .btn-fire {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-color: #f87171;
+    }
+
+    .btn-jump {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: #60a5fa;
+    }
+
+    /* 底部選擇區（動漫衣櫃、武器軍火庫、空中飛行器載具） */
+    .wardrobe-section {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 5px 8px;
+      flex-shrink: 0;
+    }
+
+    .wardrobe-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .scroll-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .scroll-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .item-card {
+      flex: 0 0 auto;
+      background-color: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 8px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .item-card.active-outfit {
+      border-color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.14);
+    }
+
+    .item-card.active-weapon {
+      border-color: #f87171;
+      background-color: rgba(239, 68, 68, 0.16);
+    }
+
+    .item-card.active-vehicle {
+      border-color: #facc15;
+      background-color: rgba(250, 204, 21, 0.16);
+    }
+
+    .item-emoji {
+      font-size: 16px;
+    }
+
+    .item-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .item-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .item-tag {
+      font-size: 9px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部計分板與功能鍵 -->
+  <header class="top-bar">
+    <div class="title-group">
+      <span class="title-badge">ANIME DINO</span>
+      <span class="game-title">動漫換裝與武器小恐龍</span>
+    </div>
+
+    <div class="controls-group">
+      <div class="score-box">
+        <span class="hi-score">HI <span id="hiScoreText">000000</span></span>
+        <span class="curr-score" id="currScoreText">000000</span>
+      </div>
+      <button id="pauseBtn" class="btn-pill" type="button">⏸ 暫停</button>
+      <button id="godModeBtn" class="btn-pill" type="button">⚡ 無敵極速：關</button>
+      <button id="soundBtn" class="btn-pill" type="button">🔊 音效</button>
+    </div>
+  </header>
+
+  <!-- 中間遊戲主畫面 -->
+  <main class="stage-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 開始畫面遮罩 -->
+    <div id="startOverlay" class="overlay-layer">
+      <div class="overlay-card">
+        <div class="overlay-title">🦖 動漫換裝與軍火庫大冒險</div>
+        <div class="overlay-sub">
+          下方可自由切換 <b>7 套動漫服裝</b>、<b>11 種重火力武器</b>（含金箍如意棒、坦克、龜派氣功）與 <b>7 種飛行載具</b>（含金黃筋斗雲）！<br>
+          按「跳躍」閃躲、按「開火」轟炸天空鳥群與仙人掌！
+        </div>
+        <button id="startBtn" class="btn-primary" type="button">▶ 立即出擊</button>
+      </div>
+    </div>
+
+    <!-- 暫停畫面遮罩 -->
+    <div id="pauseOverlay" class="overlay-layer hidden">
+      <div class="overlay-card">
+        <div class="overlay-title">⏸ 遊戲暫停中</div>
+        <div class="overlay-sub">你可以趁現在更換動漫服裝、武器或飛行載具，準備好再繼續出發！</div>
+        <button id="resumeBtn" class="btn-primary" type="button">▶ 繼續奔跑</button>
+      </div>
+    </div>
+
+    <!-- 遊戲結束遮罩 -->
+    <div id="gameOverOverlay" class="overlay-layer hidden">
+      <div class="overlay-card">
+        <div class="overlay-title" style="color: #f87171;">💥 撞上障礙物了！</div>
+        <div class="overlay-sub" id="finalScoreSummary">本次得分：0 分</div>
+        <button id="restartBtn" class="btn-primary" type="button">🔄 再來一局</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 平板 / 手機專用大按鈕操作區 -->
+  <div class="touch-controls">
+    <button id="duckBtn" class="action-btn btn-duck" type="button">⬇️ 低頭 / 下降</button>
+    <button id="fireBtn" class="action-btn btn-fire" type="button">🔥 發射武器</button>
+    <button id="jumpBtn" class="action-btn btn-jump" type="button">⬆️ 跳躍 / 拉高</button>
+  </div>
+
+  <!-- 底部 1：日本動漫換裝衣櫃 -->
+  <section class="wardrobe-section">
+    <div class="wardrobe-header" style="color: #38bdf8;">
+      <span>👘 動漫服裝衣櫃（點擊即時換裝）</span>
+      <span id="currentOutfitLabel">目前：鬼滅・炭治郎</span>
+    </div>
+    <div id="outfitContainer" class="scroll-row"></div>
+  </section>
+
+  <!-- 底部 2：重火力武器軍火庫 -->
+  <section class="wardrobe-section">
+    <div class="wardrobe-header" style="color: #f87171;">
+      <span>🔫 武器軍火庫（槍械單發精準 / 範圍武器多發轟炸）</span>
+      <span id="currentWeaponLabel">目前：AK-47 突擊步槍</span>
+    </div>
+    <div id="weaponContainer" class="scroll-row"></div>
+  </section>
+
+  <!-- 底部 3：空中飛行器載具列 -->
+  <section class="wardrobe-section">
+    <div class="wardrobe-header" style="color: #facc15;">
+      <span>☁️ 空中飛行器載具（踩上筋斗雲或飛行器騰空飛行！）</span>
+      <span id="currentVehicleLabel">目前：徒步奔跑</span>
+    </div>
+    <div id="vehicleContainer" class="scroll-row"></div>
+  </section>
+
+  <script>
+    // ==========================================
+    // 1. 遊戲核心變數與狀態定義
+    // ==========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const hiScoreText = document.getElementById('hiScoreText');
+    const currScoreText = document.getElementById('currScoreText');
+    const finalScoreSummary = document.getElementById('finalScoreSummary');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const godModeBtn = document.getElementById('godModeBtn');
+    const soundBtn = document.getElementById('soundBtn');
+
+    let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
+    let score = 0;
+    let hiScore = parseInt(localStorage.getItem('anime_dino_hi_v3') || '0', 10);
+    let baseSpeed = 4.2;
+    let gameSpeed = baseSpeed;
+    let frameCount = 0;
+    let godMode = false;
+    let soundEnabled = true;
+    let screenShake = 0;
+
+    // 7 套日本動漫服裝資料
+    const OUTFIT_LIST = [
+      { id: 'tanjiro', name: '炭治郎羽織', anime: '鬼滅之刃', emoji: '🌊', bodyColor: '#10b981', check1: '#10b981', check2: '#0f172a' },
+      { id: 'naruto', name: '鳴人九尾裝', anime: '火影忍者', emoji: '🍥', bodyColor: '#f97316' },
+      { id: 'luffy', name: '魯夫草帽裝', anime: '航海王', emoji: '👒', bodyColor: '#dc2626' },
+      { id: 'gojo', name: '五條悟眼罩', anime: '咒術迴戰', emoji: '🤞', bodyColor: '#1e293b' },
+      { id: 'goku', name: '悟空龜仙服', anime: '七龍珠', emoji: '🐉', bodyColor: '#ea580c' },
+      { id: 'anya', name: '安妮亞校服', anime: '間諜家家酒', emoji: '🥜', bodyColor: '#1e293b' },
+      { id: 'classic', name: '經典原版恐龍', anime: 'Chrome原版', emoji: '🦖', bodyColor: '#535353' }
+    ];
+
+    // 11 種武器資料（槍械單發精準 / 範圍武器多發轟炸 / 金箍如意棒單根直線伸長）
+    const WEAPON_LIST = [
+      { id: 'ak47', name: 'AK-47 突擊步槍', tag: '單發精準射擊', emoji: '🔫', cooldown: 11, type: 'single_bullet', color: '#facc15', speed: 15, blastRadius: 32 },
+      { id: 'tank', name: '重裝戰車砲', tag: '駕駛坦克3連發砲', emoji: '🚜', cooldown: 28, type: 'spread_shell', color: '#ef4444', speed: 11, blastRadius: 170 },
+      { id: 'rpg', name: 'RPG 火箭炮', tag: '3枚追蹤高爆火箭', emoji: '🚀', cooldown: 24, type: 'triple_rocket', color: '#f97316', speed: 13, blastRadius: 175 },
+      { id: 'kamehameha', name: '龜派氣功波', tag: '雙手聚氣超寬光束', emoji: '🔵', cooldown: 30, type: 'kamehameha', color: '#38bdf8', speed: 20, blastRadius: 185 },
+      { id: 'nyoibo', name: '金箍如意棒', tag: '向前伸長直線貫穿', emoji: '🥢', cooldown: 18, type: 'nyoibo_sweep', color: '#facc15', speed: 0, blastRadius: 50 },
+      { id: 'gatling', name: '火神加特林', tag: '高速單發連射', emoji: '🔥', cooldown: 6, type: 'single_bullet', color: '#fde047', speed: 17, blastRadius: 30 },
+      { id: 'sniper', name: '巴雷特狙擊槍', tag: '超高速穿甲彈', emoji: '🎯', cooldown: 22, type: 'single_sniper', color: '#f43f5e', speed: 26, blastRadius: 48 },
+      { id: 'nichirin', name: '日輪刀・水呼吸', tag: '3道月牙水龍斬擊', emoji: '⚔️', cooldown: 16, type: 'triple_slash', color: '#38bdf8', speed: 15, blastRadius: 145 },
+      { id: 'hollow_purple', name: '虛式「茈」', tag: '3顆毀滅能量球', emoji: '🟣', cooldown: 26, type: 'triple_orb', color: '#a855f7', speed: 14, blastRadius: 175 },
+      { id: 'rasengan', name: '螺旋丸連彈', tag: '3顆高壓風遁丸', emoji: '🌀', cooldown: 22, type: 'triple_orb', color: '#3b82f6', speed: 14, blastRadius: 165 },
+      { id: 'laser', name: '科幻雷射砲', tag: '3道平行光束齊射', emoji: '⚡', cooldown: 18, type: 'triple_laser', color: '#22d3ee', speed: 22, blastRadius: 140 }
+    ];
+
+    // 7 種空中飛行器載具（含正音正字的「金黃筋斗雲」）
+    const VEHICLE_LIST = [
+      { id: 'none', name: '徒步奔跑', tag: '地面模式', emoji: '👟', flyHeight: 0 },
+      { id: 'kintoun', name: '金黃筋斗雲', tag: '騰空雲朵', emoji: '☁️', flyHeight: 68 },
+      { id: 'bamboo', name: '竹蜻蜓飛行器', tag: '頭頂螺旋槳', emoji: '🚁', flyHeight: 76 },
+      { id: 'broom', name: '魔女魔法掃帚', tag: '星光飛行', emoji: '🧹', flyHeight: 72 },
+      { id: 'jetpack', name: '未來噴射飛行器', tag: '雙管噴火', emoji: '🚀', flyHeight: 80 },
+      { id: 'gundam', name: '鋼彈噴射飛翼', tag: '機甲推進', emoji: '🪽', flyHeight: 86 },
+      { id: 'ufo', name: '賽亞人飛碟艙', tag: '高空懸浮', emoji: '🛸', flyHeight: 92 }
+    ];
+
+    let currentOutfit = OUTFIT_LIST[0];
+    let currentWeapon = WEAPON_LIST[0];
+    let currentVehicle = VEHICLE_LIST[0];
+
+    // 主角小恐龍狀態
+    const dino = {
+      baseX: 46,
+      x: 46,
+      y: 0,
+      width: 44,
+      height: 48,
+      vy: 0,
+      gravity: 0.65,
+      jumpForce: -12.6,
+      isGrounded: true,
+      isDucking: false,
+      fireCooldown: 0,
+      muzzleFlash: 0,
+      recoilOffset: 0,
+      squashX: 1,
+      squashY: 1,
+      staffSweepTimer: 0
+    };
+
+    let obstacles = [];
+    let projectiles = [];
+    let particles = [];
+    let shellCasings = [];
+    let clouds = [];
+    let mountains = [];
+    let groundOffset = 0;
+    let nextObstacleTimer = 45;
+    let nextSkyBirdTimer = 25;
+
+    // ==========================================
+    // 2. Web Audio API 合成音效（帶節流防卡頓）
+    // ==========================================
+    let audioCtx = null;
+    let lastSoundTime = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, endFreq, duration, type = 'square', volume = 0.08) {
+      if (!soundEnabled) return;
+      const nowMs = performance.now();
+      if (nowMs - lastSoundTime < 35) return;
+      lastSoundTime = nowMs;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playJumpSound() { playTone(260, 560, 0.12, 'square', 0.07); }
+    function playShootSound() { playTone(620, 140, 0.09, 'sawtooth', 0.08); }
+    function playBigBlastSound() { playTone(180, 42, 0.24, 'sawtooth', 0.12); }
+    function playExplosionSound() { playTone(130, 35, 0.18, 'square', 0.09); }
+    function playGameOverSound() { playTone(320, 90, 0.35, 'sawtooth', 0.12); }
+
+    // ==========================================
+    // 3. 畫布自適應縮放與遠景山脈初始化
+    // ==========================================
+    function getGroundY() {
+      return canvas.height - 26;
+    }
+
+    function resizeCanvas() {
+      const wrapper = canvas.parentElement;
+      if (!wrapper) return;
+      canvas.width = Math.max(300, wrapper.clientWidth);
+      canvas.height = Math.max(150, wrapper.clientHeight);
+      if (clouds.length === 0) {
+        for (let i = 0; i < 4; i++) {
+          clouds.push({
+            x: (canvas.width / 4) * i + 40,
+            y: 24 + Math.random() * 45,
+            speed: 0.4 + Math.random() * 0.4
+          });
+        }
+      }
+      if (mountains.length === 0) {
+        for (let i = 0; i < 5; i++) {
+          mountains.push({
+            x: i * 190,
+            w: 160 + Math.random() * 80,
+            h: 45 + Math.random() * 35
+          });
+        }
+      }
+    }
+
+    // ==========================================
+    // 4. 動態建立下方 3 排選擇卡片（衣服 / 武器 / 飛行器）
+    // ==========================================
+    function buildSelectionBars() {
+      const outfitContainer = document.getElementById('outfitContainer');
+      const weaponContainer = document.getElementById('weaponContainer');
+      const vehicleContainer = document.getElementById('vehicleContainer');
+
+      outfitContainer.innerHTML = '';
+      OUTFIT_LIST.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'item-card' + (item.id === currentOutfit.id ? ' active-outfit' : '');
+        card.innerHTML = `
+          <span class="item-emoji">${item.emoji}</span>
+          <div class="item-info">
+            <span class="item-name">${item.name}</span>
+            <span class="item-tag">${item.anime}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          currentOutfit = item;
+          document.getElementById('currentOutfitLabel').textContent = `目前：${item.anime}・${item.name}`;
+          buildSelectionBars();
+        });
+        outfitContainer.appendChild(card);
+      });
+
+      weaponContainer.innerHTML = '';
+      WEAPON_LIST.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'item-card' + (item.id === currentWeapon.id ? ' active-weapon' : '');
+        card.innerHTML = `
+          <span class="item-emoji">${item.emoji}</span>
+          <div class="item-info">
+            <span class="item-name">${item.name}</span>
+            <span class="item-tag">${item.tag}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          currentWeapon = item;
+          document.getElementById('currentWeaponLabel').textContent = `目前：${item.name}`;
+          buildSelectionBars();
+        });
+        weaponContainer.appendChild(card);
+      });
+
+      vehicleContainer.innerHTML = '';
+      VEHICLE_LIST.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'item-card' + (item.id === currentVehicle.id ? ' active-vehicle' : '');
+        card.innerHTML = `
+          <span class="item-emoji">${item.emoji}</span>
+          <div class="item-info">
+            <span class="item-name">${item.name}</span>
+            <span class="item-tag">${item.tag}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          currentVehicle = item;
+          document.getElementById('currentVehicleLabel').textContent = `目前：${item.name}`;
+          const groundY = getGroundY();
+          if (item.flyHeight > 0) {
+            dino.y = Math.min(dino.y, groundY - dino.height - item.flyHeight);
+            dino.vy = 0;
+          }
+          buildSelectionBars();
+        });
+        vehicleContainer.appendChild(card);
+      });
+    }
+
+    function updateScoreDisplay() {
+      hiScoreText.textContent = String(hiScore).padStart(6, '0');
+      currScoreText.textContent = String(Math.floor(score)).padStart(6, '0');
+    }
+
+    // ==========================================
+    // 5. 角色動作控制（跳躍 / 飛行拉高 / 低頭 / 暫停）
+    // ==========================================
+    function triggerJump() {
+      if (gameState !== 'PLAYING') return;
+      if (currentVehicle.flyHeight > 0) {
+        dino.vy = -6.8;
+        dino.isGrounded = false;
+        playJumpSound();
+        spawnDustParticles(dino.x + 20, dino.y + dino.height + 6, 4);
+        return;
+      }
+      if (dino.isGrounded) {
+        dino.vy = dino.jumpForce;
+        dino.isGrounded = false;
+        dino.isDucking = false;
+        dino.squashX = 0.82;
+        dino.squashY = 1.22;
+        playJumpSound();
+        spawnDustParticles(dino.x + 20, getGroundY(), 6);
+      }
+    }
+
+    function setDuck(ducking) {
+      if (gameState !== 'PLAYING') return;
+      dino.isDucking = ducking;
+      if (ducking && !dino.isGrounded && currentVehicle.flyHeight === 0) {
+        dino.vy += 4.5;
+      }
+    }
+
+    function togglePause() {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        pauseOverlay.classList.remove('hidden');
+        pauseBtn.classList.add('btn-pause-active');
+        pauseBtn.textContent = '▶ 繼續';
+      } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        pauseOverlay.classList.add('hidden');
+        pauseBtn.classList.remove('btn-pause-active');
+        pauseBtn.textContent = '⏸ 暫停';
+      }
+    }
+
+    // ==========================================
+    // 6. 武器發射系統（槍械單發 / 範圍武器多發 / 金箍如意棒直線伸長）
+    // ==========================================
+    function triggerFireWeapon() {
+      if (gameState !== 'PLAYING') return;
+      if (dino.fireCooldown > 0) return;
+
+      const w = currentWeapon;
+      dino.fireCooldown = w.cooldown;
+      dino.muzzleFlash = 5;
+
+      const muzzleX = dino.x + 44;
+      const muzzleY = dino.y + (dino.isDucking ? 16 : 22);
+
+      if (w.type === 'single_bullet' || w.type === 'single_sniper') {
+        dino.recoilOffset = w.type === 'single_sniper' ? 7 : 3;
+        projectiles.push({
+          x: muzzleX,
+          y: muzzleY - 2,
+          w: w.type === 'single_sniper' ? 24 : 14,
+          h: 4,
+          vx: w.speed,
+          vy: 0,
+          color: w.color,
+          blastRadius: w.blastRadius,
+          pierce: w.type === 'single_sniper'
+        });
+        shellCasings.push({
+          x: dino.x + 24,
+          y: muzzleY - 4,
+          vx: -2 - Math.random() * 2,
+          vy: -3.5 - Math.random() * 2,
+          rot: 0
+        });
+        playShootSound();
+      } else if (w.type === 'spread_shell') {
+        dino.recoilOffset = 9;
+        screenShake = 7;
+        [-2.2, 0, 2.2].forEach(vy => {
+          projectiles.push({
+            x: muzzleX + 12,
+            y: muzzleY,
+            w: 18,
+            h: 10,
+            vx: w.speed,
+            vy: vy,
+            color: w.color,
+            blastRadius: w.blastRadius,
+            pierce: false
+          });
+        });
+        playBigBlastSound();
+      } else if (w.type === 'triple_rocket') {
+        dino.recoilOffset = 8;
+        screenShake = 6;
+        [-14, 0, 14].forEach((offsetY, idx) => {
+          projectiles.push({
+            x: muzzleX,
+            y: muzzleY + offsetY,
+            w: 22,
+            h: 8,
+            vx: w.speed,
+            vy: (idx - 1) * 0.9,
+            color: w.color,
+            blastRadius: w.blastRadius,
+            pierce: false
+          });
+        });
+        playBigBlastSound();
+      } else if (w.type === 'kamehameha') {
+        dino.recoilOffset = 10;
+        screenShake = 9;
+        projectiles.push({
+          x: muzzleX,
+          y: muzzleY - 22,
+          w: 160,
+          h: 46,
+          vx: w.speed,
+          vy: 0,
+          color: w.color,
+          blastRadius: w.blastRadius,
+          pierce: true,
+          kind: 'kamehameha'
+        });
+        playBigBlastSound();
+      } else if (w.type === 'nyoibo_sweep') {
+        // 金箍如意棒：只向前伸長固定 170px 長度，精準打飛棒身直線上的目標
+        dino.staffSweepTimer = 11;
+        screenShake = 5;
+        playBigBlastSound();
+        const staffStartX = dino.x + 28;
+        const staffEndX = staffStartX + 170;
+        const staffTopY = muzzleY - 14;
+        const staffBottomY = muzzleY + 14;
+        obstacles.forEach(obs => {
+          const hitHorizontal = obs.x <= staffEndX && (obs.x + obs.width) >= staffStartX;
+          const hitVertical = obs.y <= staffBottomY && (obs.y + obs.height) >= staffTopY;
+          if (hitHorizontal && hitVertical) {
+            markObstacleDestroyed(obs, '#facc15');
+          }
+        });
+        obstacles = obstacles.filter(obs => !obs.destroyed);
+      } else if (w.type === 'triple_slash' || w.type === 'triple_orb' || w.type === 'triple_laser') {
+        dino.recoilOffset = 6;
+        screenShake = 5;
+        [-18, 0, 18].forEach(offsetY => {
+          projectiles.push({
+            x: muzzleX,
+            y: muzzleY + offsetY - 6,
+            w: w.type === 'triple_orb' ? 22 : 34,
+            h: w.type === 'triple_orb' ? 22 : 8,
+            vx: w.speed,
+            vy: 0,
+            color: w.color,
+            blastRadius: w.blastRadius,
+            pierce: w.type === 'triple_laser',
+            kind: w.type === 'triple_orb' ? 'orb' : 'beam'
+          });
+        });
+        playBigBlastSound();
+      }
+    }
+
+    // ==========================================
+    // 7. 障礙物生成（高密度仙人掌＋超密集天空鳥群同時並存）
+    // ==========================================
+    function spawnObstacle() {
+      const groundY = getGroundY();
+
+      // 每次穩定生成 2~4 叢地面仙人掌，確保地面目標永遠充足
+      const count = Math.random() < 0.35 ? 4 : (Math.random() < 0.7 ? 3 : 2);
+      for (let c = 0; c < count; c++) {
+        const h = 34 + Math.floor(Math.random() * 18);
+        obstacles.push({
+          type: 'cactus',
+          x: canvas.width + 20 + c * 22,
+          y: groundY - h,
+          width: 18,
+          height: h
+        });
+      }
+
+      // 同時有高機率在天空伴隨出現 1~2 隻翼手龍飛鳥
+      if (score > 4 && Math.random() < 0.75) {
+        obstacles.push({
+          type: 'bird',
+          x: canvas.width + 42,
+          y: groundY - 94,
+          width: 36,
+          height: 26
+        });
+        if (Math.random() < 0.55) {
+          obstacles.push({
+            type: 'bird',
+            x: canvas.width + 88,
+            y: groundY - 130,
+            width: 36,
+            height: 26
+          });
+        }
+      }
+    }
+
+    function markObstacleDestroyed(obs, color = '#22c55e') {
+      if (!obs || obs.destroyed) return;
+      obs.destroyed = true;
+      spawnBurstParticles(obs.x + obs.width / 2, obs.y + obs.height / 2, obs.type === 'bird' ? '#ef4444' : color, 10);
+      score += 25;
+    }
+
+    // ==========================================
+    // 8. 粒子與彈殼物理效果（加入上限保護防卡頓）
+    // ==========================================
+    function spawnBurstParticles(x, y, color, count) {
+      if (particles.length > 85) return;
+      const actualCount = Math.min(count, 90 - particles.length);
+      for (let i = 0; i < actualCount; i++) {
+        particles.push({
+          x: x,
+          y: y,
+          vx: (Math.random() - 0.5) * 9,
+          vy: -2 - Math.random() * 6,
+          size: 3 + Math.random() * 4,
+          color: color,
+          life: 20 + Math.floor(Math.random() * 12),
+          gravity: 0.35
+        });
+      }
+    }
+
+    function spawnDustParticles(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: y - 2,
+          vx: -1.5 - Math.random() * 2.5,
+          vy: -0.5 - Math.random() * 2,
+          size: 2.5 + Math.random() * 3,
+          color: '#94a3b8',
+          life: 16 + Math.floor(Math.random() * 10),
+          gravity: 0.05
+        });
+      }
+    }
+
+    // ==========================================
+    // 9. 遊戲主邏輯更新（Update）
+    // ==========================================
+    function startNewGame() {
+      resizeCanvas();
+      score = 0;
+      gameSpeed = baseSpeed;
+      obstacles = [];
+      projectiles = [];
+      particles = [];
+      shellCasings = [];
+      nextObstacleTimer = 35;
+      nextSkyBirdTimer = 20;
+
+      const groundY = getGroundY();
+      dino.x = dino.baseX;
+      dino.y = groundY - dino.height - currentVehicle.flyHeight;
+      dino.vy = 0;
+      dino.isGrounded = true;
+      dino.isDucking = false;
+      dino.fireCooldown = 0;
+      dino.recoilOffset = 0;
+      dino.staffSweepTimer = 0;
+
+      gameState = 'PLAYING';
+      startOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      pauseBtn.classList.remove('btn-pause-active');
+      pauseBtn.textContent = '⏸ 暫停';
+    }
+
+    function triggerGameOver() {
+      gameState = 'GAMEOVER';
+      playGameOverSound();
+      if (Math.floor(score) > hiScore) {
+        hiScore = Math.floor(score);
+        localStorage.setItem('anime_dino_hi_v3', hiScore.toString());
+      }
+      updateScoreDisplay();
+      finalScoreSummary.textContent = `本次得分：${Math.floor(score)} 分（最高紀錄：${hiScore} 分）`;
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    function updateGame() {
+      if (gameState !== 'PLAYING') return;
+      frameCount++;
+
+      if (godMode) {
+        gameSpeed = 26;
+      } else {
+        gameSpeed = Math.min(10.2, baseSpeed + score / 800);
+      }
+
+      score += gameSpeed * 0.045;
+      if (Math.floor(score) > hiScore) {
+        hiScore = Math.floor(score);
+      }
+      updateScoreDisplay();
+
+      if (screenShake > 0) screenShake--;
+      if (dino.fireCooldown > 0) dino.fireCooldown--;
+      if (dino.muzzleFlash > 0) dino.muzzleFlash--;
+      if (dino.staffSweepTimer > 0) dino.staffSweepTimer--;
+
+      dino.recoilOffset *= 0.78;
+      dino.x = dino.baseX - dino.recoilOffset;
+
+      dino.squashX += (1 - dino.squashX) * 0.2;
+      dino.squashY += (1 - dino.squashY) * 0.2;
+
+      const groundY = getGroundY();
+      const targetHeight = dino.isDucking ? 30 : 48;
+      dino.height = targetHeight;
+      const floorLimitY = groundY - dino.height - currentVehicle.flyHeight;
+
+      if (currentVehicle.flyHeight > 0) {
+        if (dino.isDucking) {
+          dino.y = Math.min(groundY - dino.height, dino.y + 4.5);
+        } else {
+          dino.y += dino.vy;
+          dino.vy += 0.35;
+          if (dino.y > floorLimitY) {
+            dino.y = floorLimitY;
+            dino.vy = 0;
+          }
+          if (dino.y < 16) {
+            dino.y = 16;
+            dino.vy = 0;
+          }
+        }
+        dino.isGrounded = false;
+      } else {
+        dino.y += dino.vy;
+        if (dino.y < floorLimitY) {
+          dino.vy += dino.gravity;
+          dino.isGrounded = false;
+        } else {
+          if (!dino.isGrounded && dino.vy > 3) {
+            dino.squashX = 1.24;
+            dino.squashY = 0.76;
+            spawnDustParticles(dino.x + 20, groundY, 6);
+          }
+          dino.y = floorLimitY;
+          dino.vy = 0;
+          dino.isGrounded = true;
+        }
+      }
+
+      groundOffset = (groundOffset + gameSpeed) % 40;
+      mountains.forEach(m => {
+        m.x -= gameSpeed * 0.18;
+        if (m.x + m.w < 0) {
+          m.x = canvas.width + 40;
+        }
+      });
+      clouds.forEach(c => {
+        c.x -= c.speed + gameSpeed * 0.12;
+        if (c.x < -80) {
+          c.x = canvas.width + 60;
+          c.y = 20 + Math.random() * 45;
+        }
+      });
+
+      // 障礙物生成計時器
+      nextObstacleTimer--;
+      if (nextObstacleTimer <= 0) {
+        spawnObstacle();
+        const minGap = Math.max(36, 78 - gameSpeed * 3.2);
+        nextObstacleTimer = Math.floor(minGap + Math.random() * 34);
+      }
+
+      // 獨立天空鳥群持續補充計時器（確保後期高速時天空依然鳥群不斷）
+      nextSkyBirdTimer--;
+      if (nextSkyBirdTimer <= 0) {
+        const skyHeights = [groundY - 46, groundY - 78, groundY - 110, groundY - 140];
+        const waveCount = 2 + Math.floor(Math.random() * 3);
+        for (let b = 0; b < waveCount; b++) {
+          obstacles.push({
+            type: 'bird',
+            x: canvas.width + 25 + b * 44,
+            y: skyHeights[(b + Math.floor(Math.random() * 2)) % skyHeights.length],
+            width: 36,
+            height: 26
+          });
+        }
+        nextSkyBirdTimer = Math.floor(42 + Math.random() * 28);
+      }
+
+      // 更新投射物與範圍爆破判定
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+
+        let hitSomething = false;
+        for (let j = 0; j < obstacles.length; j++) {
+          const obs = obstacles[j];
+          if (obs.destroyed) continue;
+          if (
+            p.x < obs.x + obs.width &&
+            p.x + p.w > obs.x &&
+            p.y < obs.y + obs.height &&
+            p.y + p.h > obs.y
+          ) {
+            hitSomething = true;
+            const blastCenterX = obs.x + obs.width / 2;
+            const blastCenterY = obs.y + obs.height / 2;
+            for (let k = 0; k < obstacles.length; k++) {
+              const target = obstacles[k];
+              if (target.destroyed) continue;
+              const dist = Math.hypot((target.x + target.width / 2) - blastCenterX, (target.y + target.height / 2) - blastCenterY);
+              if (dist <= p.blastRadius) {
+                markObstacleDestroyed(target, p.color);
+              }
+            }
+            playExplosionSound();
+            if (!p.pierce) break;
+          }
+        }
+
+        if ((hitSomething && !p.pierce) || p.x > canvas.width + 180 || p.y > groundY) {
+          if (p.y >= groundY && !p.pierce) {
+            spawnBurstParticles(p.x, groundY, p.color, 6);
+          }
+          projectiles.splice(i, 1);
+        }
+      }
+
+      obstacles = obstacles.filter(obs => !obs.destroyed);
+
+      // 更新障礙物與玩家碰撞檢測
+      const hitPad = 7;
+      const dinoBox = {
+        x: dino.x + hitPad,
+        y: dino.y + hitPad,
+        w: (dino.isDucking ? 52 : 36) - hitPad * 2,
+        h: dino.height - hitPad * 2
+      };
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.x -= gameSpeed;
+
+        if (obs.x + obs.width < -30) {
+          obstacles.splice(i, 1);
+          continue;
+        }
+
+        const isColliding =
+          dinoBox.x < obs.x + obs.width - 4 &&
+          dinoBox.x + dinoBox.w > obs.x + 4 &&
+          dinoBox.y < obs.y + obs.height - 4 &&
+          dinoBox.y + dinoBox.h > obs.y + 4;
+
+        if (isColliding) {
+          if (godMode) {
+            markObstacleDestroyed(obs, '#f59e0b');
+            playExplosionSound();
+          } else {
+            triggerGameOver();
+            return;
+          }
+        }
+      }
+
+      obstacles = obstacles.filter(obs => !obs.destroyed);
+
+      // 更新粒子與黃銅彈殼
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += pt.gravity;
+        pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = shellCasings.length - 1; i >= 0; i--) {
+        const sc = shellCasings[i];
+        sc.x += sc.vx;
+        sc.y += sc.vy;
+        sc.vy += 0.45;
+        sc.rot += 0.35;
+        if (sc.y >= groundY) {
+          shellCasings.splice(i, 1);
+        }
+      }
+    }
+
+    // ==========================================
+    // 10. 畫面繪製（Draw：遠山、地面陰影、動漫小恐龍、武器、飛行器）
+    // ==========================================
+    function drawScene() {
+      const groundY = getGroundY();
+      ctx.save();
+
+      if (screenShake > 0) {
+        const sx = (Math.random() - 0.5) * screenShake;
+        const sy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(sx, sy);
+      }
+
+      // 晴空背景漸層
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, '#e0f2fe');
+      skyGrad.addColorStop(1, '#ffffff');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 遠景山脈視差剪影
+      ctx.fillStyle = '#cbd5e1';
+      mountains.forEach(m => {
+        ctx.beginPath();
+        ctx.moveTo(m.x, groundY);
+        ctx.lineTo(m.x + m.w * 0.5, groundY - m.h);
+        ctx.lineTo(m.x + m.w, groundY);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // 白雲
+      ctx.fillStyle = '#ffffff';
+      clouds.forEach(c => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 12, 0, Math.PI * 2);
+        ctx.arc(c.x + 14, c.y - 4, 15, 0, Math.PI * 2);
+        ctx.arc(c.x + 28, c.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 沙地與跑道線
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(canvas.width, groundY);
+      ctx.stroke();
+
+      // 地面滾動石子紋理
+      ctx.fillStyle = '#94a3b8';
+      for (let gx = -groundOffset; gx < canvas.width; gx += 40) {
+        ctx.fillRect(gx + 6, groundY + 6, 8, 2);
+        ctx.fillRect(gx + 24, groundY + 13, 5, 2);
+      }
+
+      // 繪製仙人掌與天空翼手龍飛鳥
+      obstacles.forEach(obs => {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(obs.x + obs.width / 2, groundY + 2, obs.width * 0.45, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (obs.type === 'cactus') {
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(obs.x + 5, obs.y, 8, obs.height);
+          ctx.fillRect(obs.x, obs.y + 10, 5, 12);
+          ctx.fillRect(obs.x + 13, obs.y + 7, 5, 14);
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(obs.x + 7, obs.y + 2, 3, obs.height - 4);
+        } else {
+          const wingUp = Math.floor(frameCount / 8) % 2 === 0;
+          ctx.fillStyle = '#be123c';
+          ctx.fillRect(obs.x + 6, obs.y + 10, 24, 10);
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(obs.x + 6, obs.y + 11);
+          ctx.lineTo(obs.x - 4, obs.y + 15);
+          ctx.lineTo(obs.x + 6, obs.y + 19);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          if (wingUp) {
+            ctx.moveTo(obs.x + 14, obs.y + 10);
+            ctx.lineTo(obs.x + 22, obs.y - 4);
+            ctx.lineTo(obs.x + 28, obs.y + 10);
+          } else {
+            ctx.moveTo(obs.x + 14, obs.y + 18);
+            ctx.lineTo(obs.x + 22, obs.y + 30);
+            ctx.lineTo(obs.x + 28, obs.y + 18);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+
+      // 繪製主角動態地面投影
+      const heightAboveGround = Math.max(0, groundY - (dino.y + dino.height));
+      const shadowScale = Math.max(0.3, 1 - heightAboveGround / 220);
+      ctx.fillStyle = `rgba(15, 23, 42, ${0.22 * shadowScale})`;
+      ctx.beginPath();
+      ctx.ellipse(dino.x + 22, groundY + 2, 20 * shadowScale, 4 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 繪製動漫換裝小恐龍＋武器＋飛行器
+      drawDinoCharacter();
+
+      // 繪製金箍如意棒向前伸長單根攻擊特效（固定長度 170px）
+      if (dino.staffSweepTimer > 0) {
+        const staffY = dino.y + (dino.isDucking ? 16 : 22);
+        const staffStartX = dino.x + 28;
+        const staffLength = 170;
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(staffStartX, staffY - 4, staffLength, 8);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(staffStartX, staffY - 4, 18, 8);
+        ctx.fillRect(staffStartX + staffLength - 18, staffY - 4, 18, 8);
+      }
+
+      // 繪製投射物
+      projectiles.forEach(p => {
+        ctx.fillStyle = p.color;
+        if (p.kind === 'kamehameha') {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.fillRect(p.x, p.y - 6, p.w, p.h + 12);
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(p.x, p.y + 14, p.w, p.h - 28);
+        } else if (p.kind === 'orb') {
+          ctx.beginPath();
+          ctx.arc(p.x + p.w / 2, p.y + p.h / 2, p.w / 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(p.x + p.w / 2, p.y + p.h / 2, p.w / 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+        }
+      });
+
+      // 繪製黃銅彈殼與爆炸粒子
+      ctx.fillStyle = '#eab308';
+      shellCasings.forEach(sc => {
+        ctx.save();
+        ctx.translate(sc.x, sc.y);
+        ctx.rotate(sc.rot);
+        ctx.fillRect(-3, -1.5, 6, 3);
+        ctx.restore();
+      });
+
+      particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life / 30);
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+        ctx.globalAlpha = 1;
+      });
+
+      ctx.restore();
+    }
+
+    function drawDinoCharacter() {
+      const vx = dino.x;
+      const vy = dino.y;
+      const vh = dino.height;
+      const bob = dino.isGrounded && gameState === 'PLAYING' ? Math.sin(frameCount * 0.45) * 2 : 0;
+
+      // 1. 腳下的筋斗雲或飛行載具
+      drawDinoVehicle(vx, vy + bob, vh);
+
+      // 2. 重裝戰車載具
+      if (currentWeapon.id === 'tank') {
+        ctx.fillStyle = '#3f6212';
+        ctx.fillRect(vx - 8, vy + vh - 22, 62, 16);
+        ctx.fillStyle = '#1a2e05';
+        ctx.fillRect(vx - 10, vy + vh - 8, 66, 9);
+        ctx.fillStyle = '#4d7c0f';
+        ctx.fillRect(vx + 46, vy + vh - 19, 26, 6);
+      }
+
+      ctx.save();
+      const centerX = vx + 22;
+      const bottomY = vy + vh;
+      ctx.translate(centerX, bottomY);
+      ctx.scale(dino.squashX, dino.squashY);
+      ctx.translate(-centerX, -bottomY);
+
+      const bodyY = vy + bob;
+      const outfit = currentOutfit;
+      const isClassic = outfit.id === 'classic';
+      const skinColor = isClassic ? '#535353' : '#4a5568';
+      const clothColor = outfit.bodyColor;
+
+      if (dino.isDucking) {
+        // 低頭衝刺姿勢
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(vx, bodyY + 10, 6, 8);
+        ctx.fillRect(vx + 6, bodyY + 12, 8, 12);
+
+        ctx.fillStyle = clothColor;
+        ctx.fillRect(vx + 14, bodyY + 10, 24, 15);
+        if (outfit.id === 'tanjiro') {
+          ctx.fillStyle = outfit.check1;
+          ctx.fillRect(vx + 14, bodyY + 10, 8, 7);
+          ctx.fillRect(vx + 22, bodyY + 17, 8, 8);
+          ctx.fillRect(vx + 30, bodyY + 10, 8, 7);
+          ctx.fillStyle = outfit.check2;
+          ctx.fillRect(vx + 22, bodyY + 10, 8, 7);
+          ctx.fillRect(vx + 14, bodyY + 17, 8, 8);
+          ctx.fillRect(vx + 30, bodyY + 17, 8, 8);
+        }
+
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(vx + 36, bodyY + 6, 20, 14);
+        ctx.fillRect(vx + 38, bodyY + 20, 14, 4);
+
+        if (outfit.id === 'naruto') {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(vx + 36, bodyY + 8, 20, 4);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(vx + 45, bodyY + 8, 8, 4);
+        } else if (outfit.id === 'luffy') {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(vx + 32, bodyY + 3, 28, 4);
+          ctx.fillRect(vx + 37, bodyY - 1, 18, 4);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(vx + 37, bodyY + 2, 18, 2);
+        } else if (outfit.id === 'gojo') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(vx + 35, bodyY + 2, 22, 6);
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(vx + 36, bodyY + 9, 20, 5);
+        } else if (outfit.id === 'goku') {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(vx + 34, bodyY + 1, 24, 6);
+        } else if (outfit.id === 'anya') {
+          ctx.fillStyle = '#f472b6';
+          ctx.fillRect(vx + 35, bodyY + 3, 22, 6);
+        }
+
+        if (outfit.id !== 'gojo') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(vx + 44, bodyY + 9, 4, 4);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(vx + 46, bodyY + 10, 2, 2);
+        }
+      } else {
+        // 經典像素小恐龍輪廓
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(vx, bodyY + 16, 4, 12);
+        ctx.fillRect(vx + 4, bodyY + 20, 4, 12);
+        ctx.fillRect(vx + 8, bodyY + 22, 5, 13);
+
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(vx + 22, bodyY, 20, 14);
+        ctx.fillRect(vx + 20, bodyY + 2, 24, 10);
+        ctx.fillRect(vx + 22, bodyY + 14, 16, 4);
+        ctx.fillRect(vx + 18, bodyY + 14, 10, 6);
+
+        ctx.fillStyle = clothColor;
+        ctx.fillRect(vx + 13, bodyY + 18, 20, 20);
+        ctx.fillRect(vx + 11, bodyY + 22, 23, 14);
+
+        if (outfit.id === 'tanjiro') {
+          ctx.fillStyle = outfit.check1;
+          ctx.fillRect(vx + 13, bodyY + 19, 7, 6);
+          ctx.fillRect(vx + 20, bodyY + 25, 7, 6);
+          ctx.fillRect(vx + 27, bodyY + 19, 6, 6);
+          ctx.fillRect(vx + 13, bodyY + 31, 7, 6);
+          ctx.fillRect(vx + 27, bodyY + 31, 6, 6);
+
+          ctx.fillStyle = outfit.check2;
+          ctx.fillRect(vx + 20, bodyY + 19, 7, 6);
+          ctx.fillRect(vx + 13, bodyY + 25, 7, 6);
+          ctx.fillRect(vx + 27, bodyY + 25, 6, 6);
+          ctx.fillRect(vx + 20, bodyY + 31, 7, 6);
+
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(vx + 23, bodyY + 2, 4, 4);
+        } else if (outfit.id === 'naruto') {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(vx + 20, bodyY + 2, 23, 4);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(vx + 29, bodyY + 2, 9, 4);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(vx + 13, bodyY + 18, 20, 5);
+          ctx.fillRect(vx + 23, bodyY + 23, 3, 14);
+        } else if (outfit.id === 'luffy') {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(vx + 15, bodyY - 3, 33, 4);
+          ctx.fillRect(vx + 20, bodyY - 8, 22, 5);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(vx + 20, bodyY - 4, 22, 2);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(vx + 13, bodyY + 30, 20, 3);
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(vx + 13, bodyY + 33, 20, 6);
+        } else if (outfit.id === 'gojo') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(vx + 19, bodyY - 5, 25, 7);
+          ctx.fillRect(vx + 22, bodyY - 8, 6, 4);
+          ctx.fillRect(vx + 31, bodyY - 9, 7, 5);
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(vx + 20, bodyY + 3, 24, 6);
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(vx + 27, bodyY + 22, 3, 3);
+        } else if (outfit.id === 'goku') {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(vx + 18, bodyY - 5, 26, 7);
+          ctx.fillRect(vx + 14, bodyY - 3, 6, 5);
+          ctx.fillRect(vx + 25, bodyY - 9, 8, 5);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fillRect(vx + 22, bodyY + 18, 8, 5);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fillRect(vx + 13, bodyY + 30, 20, 4);
+        } else if (outfit.id === 'anya') {
+          ctx.fillStyle = '#f472b6';
+          ctx.fillRect(vx + 18, bodyY - 3, 26, 8);
+          ctx.fillRect(vx + 17, bodyY + 4, 5, 10);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(vx + 19, bodyY - 8, 5, 5);
+          ctx.fillRect(vx + 36, bodyY - 8, 5, 5);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(vx + 13, bodyY + 18, 20, 2);
+          ctx.fillRect(vx + 13, bodyY + 35, 20, 2);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(vx + 25, bodyY + 20, 5, 5);
+        }
+
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(vx + 33, bodyY + 21, 6, 3);
+        ctx.fillRect(vx + 37, bodyY + 21, 2, 5);
+
+        if (outfit.id !== 'gojo') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(vx + 27, bodyY + 4, 4, 4);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(vx + 29, bodyY + 5, 2, 2);
+        }
+      }
+
+      // 雙腳奔跑動畫
+      ctx.fillStyle = skinColor;
+      if (currentVehicle.flyHeight === 0 && currentWeapon.id !== 'tank') {
+        const step = Math.floor(frameCount / 6) % 2 === 0;
+        if (dino.isGrounded) {
+          ctx.fillRect(vx + 16, bodyY + vh - (step ? 10 : 6), 5, step ? 10 : 6);
+          ctx.fillRect(vx + 16, bodyY + vh - 2, 7, 2);
+          ctx.fillRect(vx + 25, bodyY + vh - (step ? 6 : 10), 5, step ? 6 : 10);
+          ctx.fillRect(vx + 25, bodyY + vh - 2, 7, 2);
+        } else {
+          ctx.fillRect(vx + 16, bodyY + vh - 9, 5, 9);
+          ctx.fillRect(vx + 25, bodyY + vh - 9, 5, 9);
+        }
+      }
+
+      // 3. 手中武器或龜派氣功聚氣姿勢
+      drawDinoWeapon(vx, bodyY);
+
+      ctx.restore();
+    }
+
+    function drawDinoWeapon(vx, bodyY) {
+      const wId = currentWeapon.id;
+      if (wId === 'tank') return;
+
+      const handX = vx + (dino.isDucking ? 34 : 26);
+      const handY = bodyY + (dino.isDucking ? 16 : 22);
+
+      if (wId === 'kamehameha') {
+        const pulse = 5 + Math.sin(frameCount * 0.4) * 2;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(handX + 6, handY + 2, pulse + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(handX + 6, handY + 2, pulse * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (wId === 'nyoibo') {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(handX - 6, handY - 8, 5, 24);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(handX - 6, handY - 12, 5, 4);
+        ctx.fillRect(handX - 6, handY + 16, 5, 4);
+      } else if (wId === 'nichirin') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(handX, handY, 8, 3);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(handX + 8, handY - 1, 24, 3);
+      } else if (wId === 'rpg') {
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(handX - 8, handY - 6, 32, 7);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(handX + 24, handY - 7);
+        ctx.lineTo(handX + 32, handY - 2.5);
+        ctx.lineTo(handX + 24, handY + 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (wId === 'hollow_purple' || wId === 'rasengan') {
+        ctx.fillStyle = wId === 'hollow_purple' ? '#a855f7' : '#3b82f6';
+        ctx.beginPath();
+        ctx.arc(handX + 14, handY, 7, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(handX, handY - 2, 24, 5);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(handX - 5, handY - 1, 7, 6);
+        if (dino.muzzleFlash > 0) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(handX + 27, handY, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawDinoVehicle(vx, vy, vh) {
+      const vId = currentVehicle.id;
+      if (vId === 'none') return;
+
+      const footY = vy + vh;
+      const bob = Math.sin(frameCount * 0.18) * 2.5;
+
+      if (vId === 'kintoun') {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(vx + 10, footY + 6 + bob, 11, 0, Math.PI * 2);
+        ctx.arc(vx + 24, footY + 4 + bob, 14, 0, Math.PI * 2);
+        ctx.arc(vx + 38, footY + 6 + bob, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(vx + 12, footY + 3 + bob, 9, 0, Math.PI * 2);
+        ctx.arc(vx + 24, footY + 1 + bob, 12, 0, Math.PI * 2);
+        ctx.arc(vx + 36, footY + 3 + bob, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+        ctx.fillRect(vx - 22 - (frameCount % 6), footY + 3 + bob, 20, 5);
+        ctx.fillRect(vx - 34, footY + 6 + bob, 14, 3);
+      } else if (vId === 'bamboo') {
+        const headX = vx + (dino.isDucking ? 46 : 31);
+        const headY = vy + (dino.isDucking ? 2 : -2);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(headX - 1.5, headY - 8, 3, 9);
+        const bladeW = (frameCount % 4 < 2) ? 26 : 10;
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(headX - bladeW / 2, headY - 10, bladeW, 3);
+      } else if (vId === 'broom') {
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(vx - 16, footY + 1 + bob, 66, 4);
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(vx - 26, footY - 3 + bob, 14, 11);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(vx - 14, footY - 2 + bob, 3, 9);
+      } else if (vId === 'jetpack') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(vx + 2, vy + 14 + bob, 14, 24);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(vx + 5, vy + 18 + bob, 8, 12);
+        const flameLen = 10 + (frameCount % 6) * 2;
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(vx + 3, vy + 38 + bob, 5, flameLen);
+        ctx.fillRect(vx + 10, vy + 38 + bob, 5, flameLen);
+      } else if (vId === 'gundam') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(vx + 12, vy + 18 + bob);
+        ctx.lineTo(vx - 24, vy + 2 + bob);
+        ctx.lineTo(vx - 14, vy + 26 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(vx - 14, vy + 16 + bob, 16, 6);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(vx - 26 - (frameCount % 5) * 2, vy + 17 + bob, 14, 4);
+      } else if (vId === 'ufo') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.beginPath();
+        ctx.arc(vx + 23, vy + 24 + bob, 28, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.ellipse(vx + 23, footY + 2 + bob, 32, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f43f5e';
+        for (let d = -18; d <= 18; d += 12) {
+          ctx.fillRect(vx + 21 + d, footY + bob, 4, 4);
+        }
+      }
+    }
+
+    // ==========================================
+    // 11. 主遊戲迴圈與事件綁定
+    // ==========================================
+    function gameLoop() {
+      updateGame();
+      drawScene();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    document.getElementById('startBtn').addEventListener('click', startNewGame);
+    document.getElementById('restartBtn').addEventListener('click', startNewGame);
+    document.getElementById('resumeBtn').addEventListener('click', togglePause);
+    pauseBtn.addEventListener('click', togglePause);
+
+    godModeBtn.addEventListener('click', () => {
+      godMode = !godMode;
+      godModeBtn.textContent = godMode ? '⚡ 無敵極速：開' : '⚡ 無敵極速：關';
+      godModeBtn.classList.toggle('btn-god-active', godMode);
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 音效' : '🔇 靜音';
+    });
+
+    // 觸控與滑鼠操作
+    const jumpBtn = document.getElementById('jumpBtn');
+    const duckBtn = document.getElementById('duckBtn');
+    const fireBtn = document.getElementById('fireBtn');
+
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (gameState === 'START' || gameState === 'GAMEOVER') startNewGame();
+      else triggerJump();
+    });
+
+    fireBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      triggerFireWeapon();
+    });
+
+    duckBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      setDuck(true);
+    });
+    duckBtn.addEventListener('pointerup', () => setDuck(false));
+    duckBtn.addEventListener('pointerleave', () => setDuck(false));
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (gameState === 'START' || gameState === 'GAMEOVER') startNewGame();
+      else triggerJump();
+    });
+
+    // 外接鍵盤支援
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (gameState === 'START' || gameState === 'GAMEOVER') startNewGame();
+        else triggerJump();
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault();
+        setDuck(true);
+      } else if (e.code === 'KeyF' || e.code === 'KeyJ' || e.code === 'Enter') {
+        e.preventDefault();
+        triggerFireWeapon();
+      } else if (e.code === 'KeyP' || e.code === 'Escape') {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        setDuck(false);
+      }
+    });
+
+    // 啟動初始化
+    window.onload = function () {
+      resizeCanvas();
+      updateScoreDisplay();
+      buildSelectionBars();
+      dino.y = getGroundY() - dino.height;
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
+```
